@@ -96,12 +96,27 @@ late still sees it. It also means we never write networking code.
 Room metadata is capped at 16 kB across every extension installed in the room, so the log
 trims itself to the most recent 40 entries and then trims further by size if needed.
 
-**Hidden rolls** are never written to room metadata at all. They exist only in the GM's
-open panel for that session, so a player cannot dig them out of devtools. The tradeoff is
-that closing the panel discards them.
+**Concealed rolls** come in two kinds, and they promise very different things.
 
-**Permissions**: only the GM sees the Hidden toggle, the Clear button and the table
-controls, and only the GM can change Threat. Anyone can change Momentum — it is the
+- **Hidden** (anyone) conceals the result in the normal interface only. The full roll
+  is broadcast and stored in shared room metadata; the roller and GM see the dice,
+  while other players see a roll notice. Other room clients and extensions that can
+  read room metadata can inspect the result, including through developer tools.
+- **Secret** (GM only) does not send the initial roll result or its private reroll
+  result to the shared log. The result is kept in the GM's browser storage
+  (`localStorage`, or memory if storage fails). This is not encryption or protection
+  from someone with access to that browser, same-origin scripts or privileged browser
+  extensions. Claiming Momentum or spending shared Threat for a reroll can still
+  publish shared events and reveal that an action occurred. Use Secret when the dice
+  result should stay out of room metadata; avoid shared follow-up actions if their
+  visibility matters.
+
+Until 1.8B this paragraph said Hidden rolls never reached room metadata. That was true
+of 0.9.3 and stopped being true in 0.9.4, when Hidden began reaching the GM; see
+`canRevealConcealed()` in `dnm.js`.
+
+**Permissions**: only the GM sees the Secret toggle, the Clear button and the table
+controls, and only the GM can lower Threat. Anyone can change Momentum — it is the
 group's pool.
 
 Until 0.9.1 all of that was enforced only in the panel. This paragraph used to say that
