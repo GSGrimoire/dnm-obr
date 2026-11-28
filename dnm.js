@@ -1925,6 +1925,12 @@ export function parseCode(code) {
   try {
     char = JSON.parse(unpack(parts[cpIndex].slice(2)));
     snap = JSON.parse(unpack(parts[snIndex].slice(2)));
+    // Decoding JSON is not enough: null, scalars, arrays and empty objects are
+    // not saved characters or computed snapshots. Never expose them as a valid
+    // token to downstream readers. Missing fields in older objects remain allowed.
+    const isRecord = (value) => value !== null && typeof value === "object" &&
+      !Array.isArray(value) && Object.keys(value).length > 0;
+    if (!isRecord(char) || !isRecord(snap)) throw new Error("Invalid payload shape");
   } catch (err) {
     return { error: "That code is damaged and could not be read." };
   }
