@@ -98,14 +98,18 @@ trims itself to the most recent 40 entries and then trims further by size if nee
 
 **Concealed rolls** come in two kinds, and they promise very different things.
 
-- **Hidden** (anyone) hides the result from other players' *screens*, not from their
-  browsers. Owlbear has no private channel, so the full roll is broadcast and written to
-  room metadata like any other, and each client decides what to draw: the roller and the
-  GM see the dice, everyone else sees that a roll was made. A player who opens devtools
-  can read a Hidden result.
-- **Secret** (GM only) is the one that is actually private. Nothing is broadcast and
-  nothing reaches room metadata; the result exists only in the GM's own browser
-  (`localStorage`). Use Secret for anything a player must genuinely not be able to read.
+- **Hidden** (anyone) conceals the result in the normal interface only. The full roll
+  is broadcast and stored in shared room metadata; the roller and GM see the dice,
+  while other players see a roll notice. Other room clients and extensions that can
+  read room metadata can inspect the result, including through developer tools.
+- **Secret** (GM only) does not send the initial roll result or its private reroll
+  result to the shared log. The result is kept in the GM's browser storage
+  (`localStorage`, or memory if storage fails). This is not encryption or protection
+  from someone with access to that browser, same-origin scripts or privileged browser
+  extensions. Claiming Momentum or spending shared Threat for a reroll can still
+  publish shared events and reveal that an action occurred. Use Secret when the dice
+  result should stay out of room metadata; avoid shared follow-up actions if their
+  visibility matters.
 
 Until 1.8B this paragraph said Hidden rolls never reached room metadata. That was true
 of 0.9.3 and stopped being true in 0.9.4, when Hidden began reaching the GM; see

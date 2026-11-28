@@ -15,10 +15,10 @@
 // across every extension in the room, so the log trims itself.
 //
 // CONCEALED ROLLS (0.9.4):
-// SECRET is absolute — never broadcast, never in room metadata, GM only.
+// SECRET keeps the dice result out of the shared log (GM only); shared follow-up actions may be visible.
 // HIDDEN travels in full and is redacted at RENDER time, because the GM has to
 // be able to read a player's hidden roll and Owlbear offers no private channel.
-// It hides a result from other players' screens, not from their devtools.
+// It hides a result in the interface, not from clients or extensions reading room metadata.
 // See canRevealConcealed() in dnm.js.
 // =============================================================
 
@@ -263,7 +263,7 @@ async function doRoll() {
     ...(activeChar ? { src: "pc" } : activeNpc ? { src: "npc", nid: activeNpc.npc.id } : role === "GM" ? { src: "gm" } : {}),
   };
 
-  // SECRET: nothing leaves this browser, so no one can tell a roll happened. GM only
+  // SECRET: the initial roll result stays in this browser. GM only
   // — the role is re-checked here and not merely in the button's visibility, because
   // a hidden attribute is not a control.
   if (concealMode === "secret" && role === "GM") {
@@ -281,8 +281,8 @@ async function doRoll() {
   // it also meant the GM could not see a player's hidden roll — which is the point of
   // a GM. Owlbear has no private channel to send a result down (see
   // canRevealConcealed in dnm.js), so this hides the roll from other players' screens
-  // and not from their devtools. Secret remains the mode for a result nobody else can
-  // reach at all.
+  // and not from their devtools or extensions reading shared metadata. Secret keeps
+  // the result local; shared follow-up actions may still be visible.
   if (concealMode === "hidden") {
     await announce({ type: "roll", entry: { ...entry, conceal: "hidden", by: myPlayerId } });
     setStatus("Hidden roll. The GM sees it; the rest of the table sees only that you rolled.");
@@ -381,8 +381,9 @@ function stepPool(pool, delta) {
 // the panel is closed to look at the map, and on reopening they are gone with no
 // sign they ever existed.
 //
-// localStorage is the right home. It is this browser only, so it never reaches a
-// player, and it does not consume the room's shared 16 kB. Every access is wrapped:
+// localStorage keeps the result out of room metadata and its shared 16 kB budget.
+// It is not a confidentiality boundary against access to this browser or origin.
+// Every access is wrapped:
 // private windows and blocked site data throw on the accessor itself.
 const HIDDEN_KEY = "dnm-obr/hidden-log";
 
@@ -826,10 +827,8 @@ function renderRollEntry(e) {
   const who = document.createElement("strong");
   who.textContent = e.who;
   head.append(who);
-  // 0.9.3: names WHICH kind of concealment, because they differ in what the table
-  // knows. `hidden` posted a placeholder, so the others know you rolled; `secret`
-  // posted nothing at all. Reading one as the other would be a real misunderstanding
-  // at the table, so they never share a label.
+  // Name the concealment mode: Hidden is shared in full but selectively rendered;
+  // Secret's dice result stays local. Shared follow-up actions can still be visible.
   //
   // `e.hidden` is the pre-0.9.3 shape, still sitting in GMs' stored private logs.
   const conceal = e.conceal || (e.hidden ? "secret" : null);
@@ -838,8 +837,8 @@ function renderRollEntry(e) {
     tag.className = `entry-hidden-tag is-${conceal}`;
     tag.textContent = conceal === "hidden" ? "Hidden" : "Secret";
     tag.title = conceal === "hidden"
-      ? "Only you can see this result. The table was told that you rolled."
-      : "Only you can see this. Nothing was sent to the table at all.";
+      ? "Visible to the roller and GM in this interface. Other room clients and extensions can read the shared result."
+      : "Dice result kept in this browser. Shared follow-up actions may be visible.";
     head.append(tag);
   }
   if (e.label) {
@@ -1219,8 +1218,8 @@ const CONCEAL_HINTS = {
   open: "The table sees this roll and its result.",
   // Says the GM plainly, because that is the whole difference between the two, and a
   // player choosing Hidden should not be surprised later that the GM read it.
-  hidden: "The GM sees the result. The rest of the table sees only that you rolled.",
-  secret: "Nothing is sent at all. No one can tell a roll happened.",
+  hidden: "The roller and GM see the result here. Other room clients and extensions can inspect the shared result.",
+  secret: "Dice result stays in this browser. Shared follow-up actions may still be visible.",
 };
 
 function updateConcealHint() {

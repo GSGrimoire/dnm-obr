@@ -809,8 +809,8 @@ export function sanitizeEntry(entry) {
 // -------------------------------------------------------------
 // Two kinds of concealment, and they give very different guarantees.
 //
-// SECRET is absolute. Nothing is broadcast and nothing is written to room metadata,
-// so the result exists only in the roller's own browser. Only the GM may roll it.
+// SECRET keeps the dice result out of the shared log, in the GM's browser.
+// Shared follow-up actions can still be visible; browser storage is not encryption.
 //
 // HIDDEN is a courtesy, and it is important to be straight about that. From 0.9.4 a
 // player's hidden roll must reach the GM — "the GM should know everything" — and
@@ -819,9 +819,9 @@ export function sanitizeEntry(entry) {
 // metadata, item metadata) is readable by every client in the room.
 //
 // So the full entry travels to everyone and each client decides what to draw. That
-// hides the result from other players' SCREENS. It does not hide it from a player who
-// opens devtools. Anyone wanting a result that a player genuinely cannot read has to
-// use Secret, which is why Secret still exists rather than being folded into Hidden.
+// hides the result in the normal interface, not from room clients or extensions
+// that can inspect shared metadata. Secret keeps the dice result out of that metadata,
+// not out of reach of someone with access to the GM's browser or origin.
 //
 // 0.9.3 sent a redacted placeholder instead, which really was unreadable — but it also
 // meant the GM could not see a player's hidden roll, which is the thing being fixed.
